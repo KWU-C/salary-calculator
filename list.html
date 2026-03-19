@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社員給与一覧</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: #f4f5f7;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    .header {
+      max-width: 1000px;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .back-link {
+      font-size: 13px;
+      color: #4f6ef7;
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a2e;
+      letter-spacing: -0.3px;
+      flex: 1;
+    }
+
+    .reset-btn {
+      padding: 8px 14px;
+      background: #fff;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .reset-btn:hover { border-color: #4f6ef7; color: #4f6ef7; }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      max-width: 1000px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: #f8f9ff;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: #888;
+      border-bottom: 1.5px solid #f0f0f0;
+      user-select: none;
+      white-space: nowrap;
+    }
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { color: #4f6ef7; }
+    thead th .sort-icon { margin-left: 4px; }
+    thead th.sort-asc  .sort-icon::after { content: '▲'; color: #4f6ef7; }
+    thead th.sort-desc .sort-icon::after { content: '▼'; color: #4f6ef7; }
+    thead th:not(.sort-asc):not(.sort-desc) .sort-icon::after { content: '⇅'; opacity: 0.4; }
+    thead th.num { text-align: right; }
+
+    tbody tr {
+      border-bottom: 1px solid #f5f5f5;
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #fafbff; }
+    tbody tr.is-short { background: #fffbf5; }
+    tbody tr.is-short:hover { background: #fff6eb; }
+
+    td {
+      padding: 10px 16px;
+      font-size: 14px;
+      color: #1a1a2e;
+      vertical-align: middle;
+    }
+    td.name { font-weight: 600; }
+    td.num  { text-align: right; font-variant-numeric: tabular-nums; }
+    td.dept { color: #555; }
+
+    /* Grade selects */
+    .grade-cell { display: flex; gap: 6px; align-items: center; }
+
+    select.grade-select {
+      padding: 4px 24px 4px 8px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4f6ef7;
+      background: #eef1fd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%234f6ef7' d='M5 6L0 0h10z'/%3E%3C/svg%3E") no-repeat right 8px center;
+      appearance: none; -webkit-appearance: none;
+      cursor: pointer;
+    }
+    select.grade-select:focus  { outline: none; border-color: #4f6ef7; }
+    select.grade-select:disabled { opacity: 0.35; cursor: not-allowed; background-color: #f0f0f0; }
+
+    select.mgmt-select {
+      padding: 4px 24px 4px 8px;
+      border: 1.5px solid #f0d8b0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e67e22;
+      background: #fff3e0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23e67e22' d='M5 6L0 0h10z'/%3E%3C/svg%3E") no-repeat right 8px center;
+      appearance: none; -webkit-appearance: none;
+      cursor: pointer;
+    }
+    select.mgmt-select:focus { outline: none; border-color: #e67e22; }
+
+    /* Work type cell */
+    .work-cell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .short-toggle {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .short-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #e67e22;
+      cursor: pointer;
+    }
+    .short-toggle span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #aaa;
+    }
+    .short-toggle input:checked + span {
+      color: #e67e22;
+    }
+
+    .work-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .work-input-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .work-input-group label {
+      font-size: 11px;
+      color: #aaa;
+      white-space: nowrap;
+    }
+    input.work-num {
+      width: 52px;
+      padding: 4px 6px;
+      border: 1.5px solid #f0d8b0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e67e22;
+      background: #fff3e0;
+      text-align: center;
+    }
+    input.work-num:focus { outline: none; border-color: #e67e22; }
+
+    .work-standard {
+      font-size: 12px;
+      color: #bbb;
+    }
+
+    /* Footer */
+    tfoot td {
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a2e;
+      border-top: 2px solid #e8eaff;
+      background: #f8f9ff;
+    }
+    tfoot td.num { text-align: right; color: #4f6ef7; }
+    tfoot td.total-label { color: #888; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="index.html" class="back-link">← 計算機に戻る</a>
+    <h1>社員給与一覧</h1>
+    <button class="reset-btn" onclick="resetAll()">元に戻す（2026.03.19）</button>
+  </div>
+
+  <div class="card">
+    <table id="table">
+      <thead>
+        <tr>
+          <th class="sortable" data-col="name">氏名<span class="sort-icon"></span></th>
+          <th data-col="grade">グレード</th>
+          <th class="sortable" data-col="dept">所属<span class="sort-icon"></span></th>
+          <th data-col="work">勤務</th>
+          <th class="sortable num" data-col="monthly">月給<span class="sort-icon"></span></th>
+          <th class="sortable num" data-col="annual">年額<span class="sort-icon"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+      <tfoot>
+        <tr>
+          <td class="total-label" colspan="4">合計</td>
+          <td class="num" id="totalMonthly"></td>
+          <td class="num" id="totalAnnual"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <script>
+    const DEFAULT_EMPLOYEES = [
+      { stage: 'A1', mgmt: 'M1', dept: 'CR1', name: '山本　みき',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A1', mgmt: 'M1', dept: 'CR2', name: '鎌尾　典明',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'S1', mgmt: '',   dept: 'S',   name: '生山　久展',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A1', mgmt: 'M3', dept: '管理', name: '坂本　佳宏',                  isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A2', mgmt: 'M3', dept: 'CR2', name: '荒木　可奈子',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A3', mgmt: 'M3', dept: 'CR2', name: '大杉　涼子',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A3', mgmt: 'M3', dept: 'CR2', name: '野中　正也',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A3', mgmt: '',   dept: 'CR2', name: '由良　綾子',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A3', mgmt: '',   dept: 'CR1', name: '日比　秀一',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'A3', mgmt: '',   dept: 'CR3', name: '日下　澄子',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B1', mgmt: 'M3', dept: 'CR1', name: '福田　恵里',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: 'M3', dept: 'CR3', name: '若松　貴三',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: 'M3', dept: 'CR3', name: '外山　仁美',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B1', mgmt: '',   dept: 'CR1', name: '安田　裕一',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: '',   dept: 'CR2', name: '栗原　瑛里子',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: '',   dept: 'CR3', name: '小林　香織',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: '',   dept: 'CR1', name: '小西　綾香',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B2', mgmt: '',   dept: 'CR3', name: '竹本　晃',                     isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR2', name: '岩田　佑樹',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR2', name: '髙松　比奈',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR1', name: '笹倉　彩加',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR1', name: '森岡　真菜',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR2', name: '長谷川　陽菜',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B3', mgmt: '',   dept: 'CR3', name: '杉生　康高',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C1', mgmt: '',   dept: 'CR1', name: '大野　晴',                     isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C1', mgmt: '',   dept: 'CR2', name: '川端　建希',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C1', mgmt: '',   dept: 'CR1', name: '宮﨑　ひかる',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C1', mgmt: '',   dept: 'CR2', name: '麻生　真奈',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C1', mgmt: '',   dept: 'CR3', name: '浅井　優音',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C2', mgmt: '',   dept: 'CR2', name: 'ショウ　英美',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C2', mgmt: '',   dept: 'CR1', name: '生天目　陽菜',                 isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C2', mgmt: '',   dept: 'CR1', name: 'キッティクンラユット　ナッタチャイ', isShort: false, dailyH: 8, overtime: 40 },
+      { stage: 'C2', mgmt: '',   dept: 'CR2', name: '中島　瞳',                     isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C3', mgmt: '',   dept: 'CR1', name: '松﨑　菜月',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C3', mgmt: '',   dept: 'CR3', name: '菅谷　勇斗',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'C3', mgmt: '',   dept: 'CR2', name: '梛木　夢乃',                   isShort: false, dailyH: 8,   overtime: 40 },
+      { stage: 'B1', mgmt: 'M3', dept: 'CR1', name: '所　美由紀',                   isShort: true,  dailyH: 6.5, overtime: 10 },
+      { stage: 'A3', mgmt: 'M3', dept: 'CR3', name: '澤間　紋華',                   isShort: true,  dailyH: 7,   overtime: 10 },
+      { stage: 'B1', mgmt: '',   dept: 'CR2', name: '能登　愛',                     isShort: true,  dailyH: 6.5, overtime: 10 },
+      { stage: 'B2', mgmt: '',   dept: 'CR1', name: '柳田　佳奈',                   isShort: true,  dailyH: 6.5, overtime: 10 },
+      { stage: 'A3', mgmt: '',   dept: '管理', name: '加藤　絵理子',                isShort: true,  dailyH: 8,   overtime: 10 },
+      { stage: 'B3', mgmt: '',   dept: 'CR3', name: '伊藤　茜',                     isShort: true,  dailyH: 8,   overtime: 10 },
+      { stage: 'C1', mgmt: '',   dept: 'CR1', name: '牛尾 郁美',                    isShort: true,  dailyH: 8,   overtime: 20 },
+    ];
+
+    const HOURLY_RATES = {
+      'C3': 1300, 'C2': 1375, 'C1': 1475,
+      'B3': 1675,
+      'B2': 1775, 'B2+M3': 2025,
+      'B1': 1875, 'B1+M3': 2125,
+      'A3': 2175, 'A3+M3': 2475,
+      'A2': 2325, 'A2+M3': 2625,
+      'A1': 2475, 'A1+M3': 2775,
+      'S1': 3000,
+      'M2': 3075, 'M1': 3500,
+    };
+
+    const STANDALONE_MGMT = new Set(['M1', 'M2']);
+    const STAGE_OPTIONS = ['S1', 'A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
+    const MGMT_OPTIONS  = ['M1', 'M2', 'M3', ''];
+
+    let employees = DEFAULT_EMPLOYEES.map(e => ({ ...e }));
+    let sortCol = null, sortDir = 1;
+
+    function resolveKey(stage, mgmt) {
+      if (STANDALONE_MGMT.has(mgmt)) return mgmt;
+      if (mgmt === 'M3') return `${stage}+M3`;
+      return stage;
+    }
+
+    function calcSalary(emp) {
+      const key = resolveKey(emp.stage, emp.mgmt);
+      const hourly = HOURLY_RATES[key] || 0;
+      const monthly = hourly * emp.dailyH * 20 + hourly * emp.overtime;
+      return { monthly, annual: monthly * 14 };
+    }
+
+    function fmt(n) { return n.toLocaleString('ja-JP'); }
+
+    function buildSelect(cls, options, value, onChange) {
+      const sel = document.createElement('select');
+      sel.className = cls;
+      options.forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt || '無印';
+        if (opt === value) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', onChange);
+      return sel;
+    }
+
+    function renderRows() {
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+
+      const data = [...employees];
+      if (sortCol) {
+        data.sort((a, b) => {
+          if (sortCol === 'name') return a.name.localeCompare(b.name, 'ja') * sortDir;
+          if (sortCol === 'dept') return a.dept.localeCompare(b.dept, 'ja') * sortDir;
+          if (sortCol === 'monthly') return (calcSalary(a).monthly - calcSalary(b).monthly) * sortDir;
+          if (sortCol === 'annual')  return (calcSalary(a).annual  - calcSalary(b).annual)  * sortDir;
+          return 0;
+        });
+      }
+
+      data.forEach(emp => {
+        const origIdx = employees.indexOf(emp);
+        const { monthly, annual } = calcSalary(emp);
+        const tr = document.createElement('tr');
+        if (emp.isShort) tr.classList.add('is-short');
+
+        // 氏名
+        const tdName = document.createElement('td');
+        tdName.className = 'name';
+        tdName.textContent = emp.name;
+        tr.appendChild(tdName);
+
+        // グレード
+        const tdGrade = document.createElement('td');
+        const gradeCell = document.createElement('div');
+        gradeCell.className = 'grade-cell';
+        const stageEl = buildSelect('grade-select', STAGE_OPTIONS, emp.stage, () => {
+          employees[origIdx].stage = stageEl.value;
+          renderRows();
+        });
+        const mgmtEl = buildSelect('mgmt-select', MGMT_OPTIONS, emp.mgmt, () => {
+          employees[origIdx].mgmt = mgmtEl.value;
+          stageEl.disabled = STANDALONE_MGMT.has(mgmtEl.value);
+          renderRows();
+        });
+        stageEl.disabled = STANDALONE_MGMT.has(emp.mgmt);
+        gradeCell.appendChild(stageEl);
+        gradeCell.appendChild(mgmtEl);
+        tdGrade.appendChild(gradeCell);
+        tr.appendChild(tdGrade);
+
+        // 所属
+        const tdDept = document.createElement('td');
+        tdDept.className = 'dept';
+        tdDept.textContent = emp.dept;
+        tr.appendChild(tdDept);
+
+        // 勤務
+        const tdWork = document.createElement('td');
+        const workCell = document.createElement('div');
+        workCell.className = 'work-cell';
+
+        const label = document.createElement('label');
+        label.className = 'short-toggle';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = emp.isShort;
+        const cbSpan = document.createElement('span');
+        cbSpan.textContent = '時短';
+        label.appendChild(cb);
+        label.appendChild(cbSpan);
+        workCell.appendChild(label);
+
+        const workInputs = document.createElement('div');
+        workInputs.className = 'work-inputs';
+        workInputs.style.display = emp.isShort ? 'flex' : 'none';
+
+        const grpH = document.createElement('div');
+        grpH.className = 'work-input-group';
+        const lblH = document.createElement('label');
+        lblH.textContent = '時間/日';
+        const inH = document.createElement('input');
+        inH.type = 'number'; inH.className = 'work-num';
+        inH.value = emp.dailyH; inH.min = 1; inH.max = 8; inH.step = 0.5;
+        inH.addEventListener('input', () => {
+          employees[origIdx].dailyH = parseFloat(inH.value) || 8;
+          updateTotals();
+          refreshSalaryCell(tr, origIdx);
+        });
+        grpH.appendChild(lblH); grpH.appendChild(inH);
+
+        const grpOT = document.createElement('div');
+        grpOT.className = 'work-input-group';
+        const lblOT = document.createElement('label');
+        lblOT.textContent = 'みなし/月';
+        const inOT = document.createElement('input');
+        inOT.type = 'number'; inOT.className = 'work-num';
+        inOT.value = emp.overtime; inOT.min = 0; inOT.max = 80; inOT.step = 1;
+        inOT.addEventListener('input', () => {
+          employees[origIdx].overtime = parseFloat(inOT.value) || 0;
+          updateTotals();
+          refreshSalaryCell(tr, origIdx);
+        });
+        grpOT.appendChild(lblOT); grpOT.appendChild(inOT);
+
+        workInputs.appendChild(grpH);
+        workInputs.appendChild(grpOT);
+
+        const stdLabel = document.createElement('span');
+        stdLabel.className = 'work-standard';
+        stdLabel.textContent = '標準 8h / 40h';
+        stdLabel.style.display = emp.isShort ? 'none' : 'inline';
+
+        cb.addEventListener('change', () => {
+          const short = cb.checked;
+          employees[origIdx].isShort = short;
+          if (!short) {
+            employees[origIdx].dailyH  = 8;
+            employees[origIdx].overtime = 40;
+          }
+          tr.classList.toggle('is-short', short);
+          workInputs.style.display = short ? 'flex' : 'none';
+          stdLabel.style.display   = short ? 'none' : 'inline';
+          updateTotals();
+          refreshSalaryCell(tr, origIdx);
+        });
+
+        workCell.appendChild(workInputs);
+        workCell.appendChild(stdLabel);
+        tdWork.appendChild(workCell);
+        tr.appendChild(tdWork);
+
+        // 月給
+        const tdM = document.createElement('td');
+        tdM.className = 'num monthly-cell';
+        tdM.textContent = `¥${fmt(monthly)}`;
+        tr.appendChild(tdM);
+
+        // 年額
+        const tdA = document.createElement('td');
+        tdA.className = 'num annual-cell';
+        tdA.textContent = `¥${fmt(annual)}`;
+        tr.appendChild(tdA);
+
+        tbody.appendChild(tr);
+      });
+
+      updateTotals();
+    }
+
+    function refreshSalaryCell(tr, origIdx) {
+      const { monthly, annual } = calcSalary(employees[origIdx]);
+      tr.querySelector('.monthly-cell').textContent = `¥${fmt(monthly)}`;
+      tr.querySelector('.annual-cell').textContent  = `¥${fmt(annual)}`;
+    }
+
+    function updateTotals() {
+      let totalMonthly = 0, totalAnnual = 0;
+      employees.forEach(emp => {
+        const { monthly, annual } = calcSalary(emp);
+        totalMonthly += monthly;
+        totalAnnual  += annual;
+      });
+      document.getElementById('totalMonthly').textContent = `¥${fmt(totalMonthly)}`;
+      document.getElementById('totalAnnual').textContent  = `¥${fmt(totalAnnual)}`;
+    }
+
+    function resetAll() {
+      employees = DEFAULT_EMPLOYEES.map(e => ({ ...e }));
+      sortCol = null; sortDir = 1;
+      document.querySelectorAll('thead th').forEach(th => th.classList.remove('sort-asc', 'sort-desc'));
+      renderRows();
+    }
+
+    document.querySelectorAll('thead th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.col;
+        if (sortCol === col) {
+          sortDir *= -1;
+          th.classList.toggle('sort-asc', sortDir === 1);
+          th.classList.toggle('sort-desc', sortDir === -1);
+        } else {
+          document.querySelectorAll('thead th').forEach(t => t.classList.remove('sort-asc', 'sort-desc'));
+          sortCol = col; sortDir = 1;
+          th.classList.add('sort-asc');
+        }
+        renderRows();
+      });
+    });
+
+    renderRows();
+  </script>
+</body>
+</html>
