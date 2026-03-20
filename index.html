@@ -7,23 +7,70 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      overflow-x: auto;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
       background: #f4f5f7;
       min-height: 100vh;
+      min-width: max-content;
       display: flex;
-      align-items: center;
       justify-content: center;
       padding: 24px;
+    }
+
+    .cards-wrapper {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
     }
 
     .card {
       background: #fff;
       border-radius: 16px;
       box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-      width: 100%;
-      max-width: 480px;
+      width: 480px;
+      min-width: 320px;
       padding: 36px 32px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .card-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .card-btn.add {
+      background: #4f6ef7;
+      color: #fff;
+    }
+
+    .card-btn.add:hover { background: #3a5ce4; }
+
+    .card-btn.remove {
+      background: #f0f0f0;
+      color: #999;
+    }
+
+    .card-btn.remove:hover {
+      background: #fde8e8;
+      color: #e55;
     }
 
     h1 {
@@ -186,89 +233,92 @@
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>給与計算機</h1>
+  <div class="cards-wrapper" id="cardsWrapper">
+    <div class="card">
+      <button class="card-btn add" onclick="addCard(this)">＋</button>
+      <h1>給与計算機</h1>
 
-    <div style="display:flex; gap:12px; margin-bottom:20px;">
-      <div style="flex:1;">
-        <label>グレード</label>
-        <select id="grade">
-          <optgroup label="オーソリティ">
-            <option value="S1">S1</option>
-          </optgroup>
-          <optgroup label="ディレクター">
-            <option value="A1">A1</option>
-            <option value="A2">A2</option>
-            <option value="A3">A3</option>
-          </optgroup>
-          <optgroup label="チーフ">
-            <option value="B1">B1</option>
-            <option value="B2">B2</option>
-            <option value="B3">B3</option>
-          </optgroup>
-          <optgroup label="スタッフ">
-            <option value="C1">C1</option>
-            <option value="C2">C2</option>
-            <option value="C3" selected>C3</option>
-          </optgroup>
-        </select>
+      <div style="display:flex; gap:12px; margin-bottom:20px;">
+        <div style="flex:1;">
+          <label>グレード</label>
+          <select class="js-grade">
+            <optgroup label="オーソリティ">
+              <option value="S1">S1</option>
+            </optgroup>
+            <optgroup label="ディレクター">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="A3">A3</option>
+            </optgroup>
+            <optgroup label="チーフ">
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="B3">B3</option>
+            </optgroup>
+            <optgroup label="スタッフ">
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
+              <option value="C3" selected>C3</option>
+            </optgroup>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <label>管理職グレード</label>
+          <select class="js-mgmt">
+            <option value="M1">M1</option>
+            <option value="M2">M2</option>
+            <option value="M3">M3</option>
+            <option value="" selected>無印</option>
+          </select>
+        </div>
       </div>
-      <div style="flex:1;">
-        <label>管理職グレード</label>
-        <select id="mgmt">
-          <option value="M1">M1</option>
-          <option value="M2">M2</option>
-          <option value="M3">M3</option>
-          <option value="" selected>無印</option>
-        </select>
+      <div class="js-invalid" style="display:none; font-size:12px; color:#e55; margin-top:-12px; margin-bottom:16px;">
+        この組み合わせは存在しません
       </div>
-    </div>
-    <div id="invalidMsg" style="display:none; font-size:12px; color:#e55; margin-top:-12px; margin-bottom:16px;">
-      この組み合わせは存在しません
-    </div>
 
-    <div class="field">
-      <label>勤務タイプ</label>
-      <div class="type-toggle">
-        <button class="type-btn active" data-type="standard" onclick="setType('standard')">標準（8h）</button>
-        <button class="type-btn" data-type="short" onclick="setType('short')">時短</button>
-      </div>
-    </div>
-
-    <div class="short-fields" id="shortFields">
       <div class="field">
-        <label>1日の勤務時間（h）</label>
-        <input type="number" id="dailyHours" value="6" min="1" max="7" step="0.5" oninput="calculate()">
+        <label>勤務タイプ</label>
+        <div class="type-toggle">
+          <button class="type-btn active" data-type="standard" onclick="setType(this, 'standard')">標準（8h）</button>
+          <button class="type-btn" data-type="short" onclick="setType(this, 'short')">時短</button>
+        </div>
       </div>
-      <div class="field">
-        <label>みなし残業時間（h）</label>
-        <select id="overtime">
-          <option value="5">5h</option>
-          <option value="10" selected>10h</option>
-          <option value="15">15h</option>
-          <option value="20">20h</option>
-        </select>
+
+      <div class="short-fields">
+        <div class="field">
+          <label>1日の勤務時間（h）</label>
+          <input type="number" class="js-daily-hours" value="6" min="1" max="7" step="0.5">
+        </div>
+        <div class="field">
+          <label>みなし残業時間（h）</label>
+          <select class="js-overtime">
+            <option value="5">5h</option>
+            <option value="10" selected>10h</option>
+            <option value="15">15h</option>
+            <option value="20">20h</option>
+          </select>
+        </div>
       </div>
+
+      <hr class="divider">
+
+      <div class="hourly-badge js-hourly">時給 ¥0</div>
+
+      <div class="result-grid">
+        <div class="result-box accent">
+          <div class="result-label">月給</div>
+          <div class="result-value js-monthly">¥0<span>円</span></div>
+          <div class="result-sub js-monthly-sub"></div>
+        </div>
+        <div class="result-box">
+          <div class="result-label">年額</div>
+          <div class="result-value js-annual">¥0<span>円</span></div>
+          <div class="result-sub">月給 × 14ヶ月</div>
+        </div>
+      </div>
+
+      <a href="list.html" class="list-link">一覧でみる →</a>
     </div>
-
-    <hr class="divider">
-
-    <div id="hourlyBadge" class="hourly-badge">時給 ¥0</div>
-
-    <div class="result-grid">
-      <div class="result-box accent">
-        <div class="result-label">月給</div>
-        <div class="result-value" id="monthly">¥0<span>円</span></div>
-        <div class="result-sub" id="monthlySub"></div>
-      </div>
-      <div class="result-box">
-        <div class="result-label">年額</div>
-        <div class="result-value" id="annual">¥0<span>円</span></div>
-        <div class="result-sub">月給 × 14ヶ月</div>
-      </div>
-    </div>
-
-    <a href="list.html" class="list-link">一覧でみる →</a>
   </div>
 
   <script>
@@ -284,83 +334,78 @@
       'M2': 3075, 'M1': 3500,
     };
 
-    // M3が有効なグレード
-    const M3_GRADES = new Set(['B2', 'B1', 'A3', 'A2', 'A1']);
-    // M1/M2はグレードなし（単独）
     const STANDALONE_MGMT = new Set(['M1', 'M2']);
 
-    let currentType = 'standard';
+    function fmt(n) { return n.toLocaleString('ja-JP'); }
 
-    function onSelectionChange() {
-      const gradeEl = document.getElementById('grade');
-      const mgmtEl = document.getElementById('mgmt');
-      const mgmt = mgmtEl.value;
+    function initCard(card) {
+      card.querySelector('.js-grade').addEventListener('change', () => onSelectionChange(card));
+      card.querySelector('.js-mgmt').addEventListener('change', () => onSelectionChange(card));
+      card.querySelector('.js-daily-hours').addEventListener('input', () => calculate(card));
+      card.querySelector('.js-overtime').addEventListener('change', () => calculate(card));
+      onSelectionChange(card);
+    }
 
-      // M1/M2選択時はグレードを無効化
+    function onSelectionChange(card) {
+      const gradeEl = card.querySelector('.js-grade');
+      const mgmt = card.querySelector('.js-mgmt').value;
       const isStandalone = STANDALONE_MGMT.has(mgmt);
+
       gradeEl.disabled = isStandalone;
       gradeEl.style.opacity = isStandalone ? '0.4' : '1';
 
-      // M3の有効/無効チェック
       const grade = gradeEl.value;
       const key = mgmt === 'M3' ? `${grade}+M3` : (isStandalone ? mgmt : grade);
-      const valid = key in HOURLY_RATES;
-
-      document.getElementById('invalidMsg').style.display = valid ? 'none' : 'block';
-      calculate();
+      card.querySelector('.js-invalid').style.display = (key in HOURLY_RATES) ? 'none' : 'block';
+      calculate(card);
     }
 
-    function setType(type) {
-      currentType = type;
-      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-      document.querySelector(`[data-type="${type}"]`).classList.add('active');
-      const sf = document.getElementById('shortFields');
-      sf.classList.toggle('visible', type === 'short');
-      calculate();
+    function setType(btn, type) {
+      const card = btn.closest('.card');
+      card.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      card.querySelector('.short-fields').classList.toggle('visible', type === 'short');
+      calculate(card);
     }
 
-    function fmt(n) {
-      return n.toLocaleString('ja-JP');
-    }
-
-    function resolveKey() {
-      const grade = document.getElementById('grade').value;
-      const mgmt = document.getElementById('mgmt').value;
-      if (STANDALONE_MGMT.has(mgmt)) return mgmt;
-      if (mgmt === 'M3') return `${grade}+M3`;
-      return grade;
-    }
-
-    function calculate() {
-      const key = resolveKey();
+    function calculate(card) {
+      const grade = card.querySelector('.js-grade').value;
+      const mgmt = card.querySelector('.js-mgmt').value;
+      const key = mgmt === 'M3' ? `${grade}+M3` : (STANDALONE_MGMT.has(mgmt) ? mgmt : grade);
       const hourly = HOURLY_RATES[key] || 0;
 
-      let dailyHours, overtimeHours;
-      if (currentType === 'standard') {
-        dailyHours = 8;
-        overtimeHours = 40;
-      } else {
-        dailyHours = parseFloat(document.getElementById('dailyHours').value) || 0;
-        overtimeHours = parseInt(document.getElementById('overtime').value) || 0;
-      }
+      const isShort = card.querySelector('.short-fields').classList.contains('visible');
+      const dailyHours = isShort ? (parseFloat(card.querySelector('.js-daily-hours').value) || 0) : 8;
+      const overtimeHours = isShort ? (parseInt(card.querySelector('.js-overtime').value) || 0) : 40;
 
       const baseMonthly = hourly * dailyHours * 20;
       const deemedOvertime = hourly * overtimeHours;
       const monthly = baseMonthly + deemedOvertime;
-      const annual = monthly * 14;
 
-      document.getElementById('hourlyBadge').textContent = `時給 ¥${fmt(hourly)}`;
-      document.getElementById('monthly').innerHTML = `¥${fmt(monthly)}<span>円</span>`;
-      document.getElementById('monthlySub').textContent =
-        `基本給 ${fmt(baseMonthly)} + みなし ${fmt(deemedOvertime)}`;
-      document.getElementById('annual').innerHTML = `¥${fmt(annual)}<span>円</span>`;
+      card.querySelector('.js-hourly').textContent = `時給 ¥${fmt(hourly)}`;
+      card.querySelector('.js-monthly').innerHTML = `¥${fmt(monthly)}<span>円</span>`;
+      card.querySelector('.js-monthly-sub').textContent = `基本給 ${fmt(baseMonthly)} + みなし ${fmt(deemedOvertime)}`;
+      card.querySelector('.js-annual').innerHTML = `¥${fmt(monthly * 14)}<span>円</span>`;
     }
 
-    document.getElementById('grade').addEventListener('change', onSelectionChange);
-    document.getElementById('mgmt').addEventListener('change', onSelectionChange);
-    document.getElementById('overtime').addEventListener('change', calculate);
+    function addCard(btn) {
+      const original = btn.closest('.card');
+      const clone = original.cloneNode(true);
 
-    onSelectionChange();
+      const cloneBtn = clone.querySelector('.card-btn');
+      cloneBtn.textContent = '－';
+      cloneBtn.classList.replace('add', 'remove');
+      cloneBtn.setAttribute('onclick', 'removeCard(this)');
+
+      original.after(clone);
+      initCard(clone);
+    }
+
+    function removeCard(btn) {
+      btn.closest('.card').remove();
+    }
+
+    initCard(document.querySelector('.card'));
   </script>
 </body>
 </html>
